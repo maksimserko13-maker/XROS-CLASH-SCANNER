@@ -1,10 +1,12 @@
 import { createWorker } from "tesseract.js";
+import { waitUntil } from "@vercel/functions";
 
 export const config = { maxDuration: 60 };
 
 const API = "https://api.telegram.org";
 const PLAYER_TAG = "VUU2PJQQ9";
 const ROYALE_API = "https://proxy.royaleapi.dev/v1";
+const recentUpdates = new Set();
 
 async function telegram(method, token, body) {
   const response = await fetch(`${API}/bot${token}/${method}`, {
@@ -88,23 +90,43 @@ async function scanScreenshot(chatId, fileId, token) {
     const cards = (matchedOpponent.cards || []).map(card => card.name).filter(Boolean);
     const date = match.battleTime || "час невідомий";
     const resultText = cards.length
-      ? cards.map((name, index) => `${index + 1}. ${name}`).join("\n")
+      ? cards.map((name, index) => `${index + 1}. ${name}`).join("\\n")
       : "API не повернув список карт для цього бою.";
     await sendMessage(
       chatId,
-      `Знайшов можливий збіг у твоїй історії боїв.\nСуперник: ${matchedOpponent.name}\nЧас бою: ${date}\n\nКарти з історії API:\n${resultText}\n\nЗбіг за ніком — попередній, а не гарантована ідентифікація.`,
+      `Знайшов можливий збіг у твоїй історії боїв.\\nСуперник: ${matchedOpponent.name}\\nЧас бою: ${date}\\n\\nКарти з історії API:\\n${resultText}\\n\\nЗбіг за ніком — попередній, а не гарантована ідентифікація.`,
       token
     );
   } else {
     await sendMessage(
       chatId,
-      `OCR завершено, але суперника не вдалося надійно зіставити з останніми боями.\n\nРозпізнаний текст:\n${recognized.slice(0, 900)}\n\nНадішли скриншот екрана результату вже завершеного бою: історія API оновлюється після матчу.`,
+      `OCR завершено, але суперника не вдалося надійно зіставити з останніми боями.\\n\\nРозпізнаний текст:\\n${recognized.slice(0, 900)}\\n\\nНадішли скриншот екрана результату вже завершеного бою: історія API оновлюється після матчу.`,
       token
     );
   }
 }
 
-export default async function handler(req, res) {
+async function processMessage(message, token) {
+  const chatId = message.chat.id;
+  const text = String(message.text || "").trim();
+
+  if (text === "/start" || text === "/help") {
+    await sendMessage(
+      chatId,
+      "Вітаю! Це XROS CLASH SCANNER. Надішли скриншот екрана результату завершеного бою як фото. Бот розпізнає текст і спробує зіставити нік суперника з останньою історією боїв твого профілю. Збіг за ніком не є гарантованим підтвердженням.",
+      token
+    );
+  } else if (Array.isArray(message.photo) && message.photo.length) {
+    const photo = message.photo[message.photo.length - 1];
+    await scanScreenshot(chatId, photo.file_id, token);
+  } else if (message.document && String(message.document.mime_type || "").startsWith("image/")) {
+    await scanScreenshot(chatId, message.document.file_id, token);
+  } else {
+    await sendMessage(chatId, "Надішли скриншот екрана результату завершеного бою або введи /help.", token);
+  }
+}
+
+export default function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
@@ -119,30 +141,28 @@ export default async function handler(req, res) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   if (!token) return res.status(500).json({ error: "Telegram bot token is not configured" });
 
-  const message = (req.body || {}).message;
+  const update = req.body || {};
+  const message = update.message;
   if (!message?.chat?.id) return res.status(200).json({ ok: true });
 
-  const chatId = message.chat.id;
-  const text = String(message.text || "").trim();
-
-  try {
-    if (text === "/start" || text === "/help") {
-      await sendMessage(
-        chatId,
-        "Вітаю! Це XROS CLASH SCANNER. Надішли скриншот екрана результату завершеного бою як фото. Бот розпізнає текст і спробує зіставити нік суперника з останньою історією боїв твого профілю. Збіг за ніком не є гарантованим підтвердженням.",
-        token
-      );
-    } else if (Array.isArray(message.photo) && message.photo.length) {
-      const photo = message.photo[message.photo.length - 1];
-      await scanScreenshot(chatId, photo.file_id, token);
-    } else if (message.document && String(message.document.mime_type || "").startsWith("image/")) {
-      await scanScreenshot(chatId, message.document.file_id, token);
-    } else {
-      await sendMessage(chatId, "Надішли скриншот екрана результату завершеного бою або введи /help.", token);
-    }
-  } catch (error) {
-    await sendMessage(chatId, "Не вдалося обробити скриншот. Спробуй надіслати його ще раз трохи пізніше.", token).catch(() => {});
+  const updateId = update.update_id;
+  if (updateId !== undefined && recentUpdates.has(updateId)) {
+    return res.status(200).json({ ok: true, duplicate: true });
   }
+  if (updateId !== undefined) {
+    recentUpdates.add(updateId);
+    if (recentUpdates.size > 500) {
+      const oldest = recentUpdates.values().next().value;
+      recentUpdates.delete(oldest);
+    }
+  }
+
+  // Acknowledge Telegram immediately; OCR continues in the same Vercel invocation.
+  waitUntil(
+    processMessage(message, token).catch(async () => {
+      await sendMessage(message.chat.id, "Не вдалося обробити скриншот. Спробуй надіслати його ще раз трохи пізніше.", token).catch(() => {});
+    })
+  );
 
   return res.status(200).json({ ok: true });
 }
