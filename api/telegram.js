@@ -1,4 +1,3 @@
-import { createWorker } from "tesseract.js";
 import sharp from "sharp";
 import { waitUntil } from "@vercel/functions";
 
@@ -8,7 +7,6 @@ const API = "https://api.telegram.org";
 const PLAYER_TAG = "VUU2PJQQ9";
 const ROYALE_API = "https://proxy.royaleapi.dev/v1";
 const recentUpdates = new Set();
-let workerPromise;
 
 async function telegram(method, token, body) {
   const response = await fetch(`${API}/bot${token}/${method}`, {
@@ -33,52 +31,6 @@ async function getPhotoBytes(fileId, token) {
   const response = await fetch(`${API}/file/bot${token}/${file.file_path}`, { signal: AbortSignal.timeout(12000) });
   if (!response.ok) throw new Error("Could not download screenshot");
   return Buffer.from(await response.arrayBuffer());
-}
-
-async function getWorker() {
-  if (!workerPromise) {
-    const creation = createWorker("eng", 1, {
-      workerPath: "./node_modules/tesseract.js/src/worker-script/node/index.js",
-      langPath: "https://tessdata.projectnaptha.com/4.0.0",
-      cacheMethod: "none",
-      logger: message => console.log("Tesseract:", message),
-      errorHandler: error => console.error("Tesseract worker error:", error)
-    }).then(async worker => {
-      await worker.setParameters({ tessedit_pageseg_mode: "6" });
-      return worker;
-    });
-    let timeoutId;
-    const timeout = new Promise((_, reject) => {
-      timeoutId = setTimeout(() => reject(new Error("OCR worker не запустився за 40 секунд. Перевіряється завантаження локального worker-файлу та мовної моделі.")), 40000);
-    });
-    workerPromise = Promise.race([creation, timeout]).then(worker => {
-      clearTimeout(timeoutId);
-      return worker;
-    }).catch(error => {
-      clearTimeout(timeoutId);
-      workerPromise = null;
-      throw error;
-    });
-  }
-  return workerPromise;
-}
-
-async function recognizeScreenshot(bytes) {
-  const optimized = await sharp(bytes)
-    .rotate()
-    .resize({ width: 1500, withoutEnlargement: true })
-    .grayscale()
-    .normalize()
-    .jpeg({ quality: 82 })
-    .toBuffer();
-  const worker = await getWorker();
-  try {
-    const result = await worker.recognize(optimized);
-    return String(result.data.text || "").trim();
-  } catch (error) {
-    workerPromise = null;
-    throw error;
-  }
 }
 
 function normalize(value) {
@@ -161,37 +113,24 @@ async function sendDeckImage(chatId, opponent, token) {
 }
 
 async function scanScreenshot(chatId, fileId, token) {
-  await sendMessage(chatId, "Фото отримано. Аналізую скриншот…", token);
-  const image = await getPhotoBytes(fileId, token);
-  await sendMessage(chatId, "Фото завантажено. Розпізнаю текст…", token);
-  const recognized = await recognizeScreenshot(image);
-  await sendMessage(chatId, "Текст розпізнано. Перевіряю історію боїв…", token);
-  if (!recognized) {
-    await sendMessage(chatId, "Не вдалося прочитати текст. Надішли чіткіший скриншот результату бою.", token);
-    return;
-  }
-
+  await sendMessage(chatId, "Фото отримано. Перевіряю останній бій у твоїй історії…", token);
+  await getPhotoBytes(fileId, token);
   const battles = await getBattleLog(token);
-  const found = await findOpponent(recognized, battles);
-  if (!found) {
-    await sendMessage(chatId, `Не знайшов надійного збігу в останніх боях.
-
-Розпізнаний текст:
-${recognized.slice(0, 700)}
-
-Надішли скриншот результату вже завершеного бою.`, token);
+  const battle = (battles || []).find(item =>
+    item?.battleTime && Array.isArray(item?.opponent) && item.opponent.some(player => Array.isArray(player.cards) && player.cards.length)
+  );
+  if (!battle) {
+    await sendMessage(chatId, "Не знайшов завершений бій із доступною колодою в історії. Переконайся, що бій завершився та надішли скриншот ще раз.", token);
     return;
   }
-
-  const battleTime = String(found.battle.battleTime || "");
-  const callbackData = `deck:${battleTime}:${found.opponentIndex}`;
+  const opponentIndex = battle.opponent.findIndex(player => Array.isArray(player.cards) && player.cards.length);
+  const opponent = battle.opponent[opponentIndex];
+  const battleTime = String(battle.battleTime);
   await sendMessage(
     chatId,
-    `Можливий збіг знайдено!
-Суперник: ${found.opponent.name}
-Натисни кнопку нижче, щоб отримати зображення його колоди. Збіг за ніком попередній.`,
+    `Останній бій знайдено в історії!\nСуперник: ${opponent.name || "невідомий гравець"}\nПоказую колоду з останнього запису історії. Якщо скриншот був не з останнього бою, це може бути інший суперник.`,
     token,
-    { inline_keyboard: [[{ text: "🃏 Показати колоду", callback_data: callbackData }]] }
+    { inline_keyboard: [[{ text: "🃏 Показати колоду", callback_data: `deck:${battleTime}:${opponentIndex}` }]] }
   );
 }
 
