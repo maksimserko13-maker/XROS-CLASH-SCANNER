@@ -1,5 +1,7 @@
 import { createWorker } from "tesseract.js";
 
+export const config = { maxDuration: 60 };
+
 const API = "https://api.telegram.org";
 const PLAYER_TAG = "VUU2PJQQ9";
 const ROYALE_API = "https://proxy.royaleapi.dev/v1";
