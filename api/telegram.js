@@ -70,17 +70,42 @@ async function getBattleLog(token) {
 }
 
 async function findOpponent(recognized, battles) {
-  const text = normalize(recognized);
+  const lines = String(recognized || "")
+    .split(/\r?\n/)
+    .map(line => normalize(line))
+    .filter(line => line.length >= 4);
+
+  if (!lines.length) return null;
+
+  const candidates = [];
   for (const battle of battles || []) {
     for (let i = 0; i < (battle.opponent || []).length; i++) {
       const opponent = battle.opponent[i];
       const name = normalize(opponent.name);
-      if (name.length >= 4 && text.includes(name)) {
-        return { battle, opponent, opponentIndex: i };
+      if (name.length < 4) continue;
+
+      const matchedLine = lines.find(line =>
+        line === name ||
+        line.includes(name) ||
+        (line.length >= 4 && name.startsWith(line)) ||
+        (name.length >= 5 && line.startsWith(name))
+      );
+
+      if (matchedLine) {
+        candidates.push({ battle, opponent, opponentIndex: i, tag: opponent.tag || name });
       }
     }
   }
-  return null;
+
+  // Repeated entries for the same player are one candidate; keep the newest battle.
+  const unique = new Map();
+  for (const candidate of candidates) {
+    const key = String(candidate.tag);
+    if (!unique.has(key)) unique.set(key, candidate);
+  }
+
+  // Never guess if a short OCR fragment matches multiple different players.
+  return unique.size === 1 ? unique.values().next().value : null;
 }
 
 async function sendDeckImage(chatId, opponent, token) {
