@@ -148,7 +148,9 @@ async function sendDeckImage(chatId, opponent, token) {
 async function scanScreenshot(chatId, fileId, token) {
   await sendMessage(chatId, "Фото отримано. Аналізую скриншот…", token);
   const image = await getPhotoBytes(fileId, token);
+  await sendMessage(chatId, "Фото завантажено. Розпізнаю текст…", token);
   const recognized = await recognizeScreenshot(image);
+  await sendMessage(chatId, "Текст розпізнано. Перевіряю історію боїв…", token);
   if (!recognized) {
     await sendMessage(chatId, "Не вдалося прочитати текст. Надішли чіткіший скриншот результату бою.", token);
     return;
@@ -241,8 +243,9 @@ export default function handler(req, res) {
 
   const message = update.message;
   if (!message?.chat?.id) return res.status(200).json({ ok: true });
-  waitUntil(processMessage(message, token).catch(async () => {
-    await sendMessage(message.chat.id, "Не вдалося обробити фото. Спробуй ще раз трохи пізніше.", token).catch(() => {});
+  waitUntil(processMessage(message, token).catch(async error => {
+    console.error("XROS scanner processing error:", error);
+    await sendMessage(message.chat.id, `Помилка обробки: ${String(error?.message || "невідома помилка").slice(0, 180)}. Спробуй ще раз пізніше.`, token).catch(() => {});
   }));
   return res.status(200).json({ ok: true });
 }
