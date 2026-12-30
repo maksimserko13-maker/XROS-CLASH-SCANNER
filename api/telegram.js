@@ -37,10 +37,17 @@ async function getPhotoBytes(fileId, token) {
 
 async function getWorker() {
   if (!workerPromise) {
-    workerPromise = createWorker("eng").then(async worker => {
+    const creation = createWorker("eng", 1, {
+      logger: message => console.log("Tesseract:", message),
+      errorHandler: error => console.error("Tesseract worker error:", error)
+    }).then(async worker => {
       await worker.setParameters({ tessedit_pageseg_mode: "6" });
       return worker;
-    }).catch(error => {
+    });
+    const timeout = new Promise((_, reject) => {
+      setTimeout(() => reject(new Error("OCR worker не запустився за 25 секунд. Можлива проблема завантаження OCR-модуля.")), 25000);
+    });
+    workerPromise = Promise.race([creation, timeout]).catch(error => {
       workerPromise = null;
       throw error;
     });
