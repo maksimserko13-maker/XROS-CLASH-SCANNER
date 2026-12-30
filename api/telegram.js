@@ -37,6 +37,26 @@ function normalize(value) {
   return String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
+async function recognizeScreenshot(imageBytes) {
+  const apiKey = process.env.OCR_SPACE_API_KEY;
+  if (!apiKey) throw new Error("Потрібен OCR_SPACE_API_KEY у Vercel Environment Variables");
+  const form = new FormData();
+  form.append("base64Image", `data:image/jpeg;base64,${imageBytes.toString("base64")}`);
+  form.append("language", "eng");
+  form.append("isOverlayRequired", "false");
+  form.append("OCREngine", "2");
+  const response = await fetch("https://api.ocr.space/parse/image", {
+    method: "POST",
+    headers: { apikey: apiKey },
+    body: form,
+    signal: AbortSignal.timeout(25000)
+  });
+  if (!response.ok) throw new Error("OCR service request failed");
+  const result = await response.json();
+  if (result.IsErroredOnProcessing) throw new Error(String(result.ErrorMessage?.[0] || "OCR не зміг прочитати зображення"));
+  return (result.ParsedResults || []).map(item => item.ParsedText || "").join("\\n").trim();
+}
+
 async function getBattleLog(token) {
   const key = process.env.CLASH_ROYALE_API_KEY;
   if (!key) throw new Error("Clash Royale API key missing");
@@ -113,22 +133,26 @@ async function sendDeckImage(chatId, opponent, token) {
 }
 
 async function scanScreenshot(chatId, fileId, token) {
-  await sendMessage(chatId, "Фото отримано. Перевіряю останній бій у твоїй історії…", token);
-  await getPhotoBytes(fileId, token);
-  const battles = await getBattleLog(token);
-  const battle = (battles || []).find(item =>
-    item?.battleTime && Array.isArray(item?.opponent) && item.opponent.some(player => Array.isArray(player.cards) && player.cards.length)
-  );
-  if (!battle) {
-    await sendMessage(chatId, "Не знайшов завершений бій із доступною колодою в історії. Переконайся, що бій завершився та надішли скриншот ще раз.", token);
+  await sendMessage(chatId, "Фото отримано. Розпізнаю текст на скриншоті…", token);
+  const imageBytes = await getPhotoBytes(fileId, token);
+  const recognizedText = await recognizeScreenshot(imageBytes);
+  if (!recognizedText) {
+    await sendMessage(chatId, "Не вдалося прочитати текст. Надішли чіткіший скриншот, де видно нік суперника.", token);
     return;
   }
-  const opponentIndex = battle.opponent.findIndex(player => Array.isArray(player.cards) && player.cards.length);
-  const opponent = battle.opponent[opponentIndex];
+
+  const battles = await getBattleLog(token);
+  const match = await findOpponent(recognizedText, battles);
+  if (!match) {
+    await sendMessage(chatId, `Текст зі скриншота розпізнано, але точного збігу з історією боїв не знайдено. Під час активного бою API може ще не містити цього суперника.\\n\\nРозпізнаний текст:\\n${recognizedText.slice(0, 700)}`, token);
+    return;
+  }
+
+  const { battle, opponent, opponentIndex } = match;
   const battleTime = String(battle.battleTime);
   await sendMessage(
     chatId,
-    `Останній бій знайдено в історії!\nСуперник: ${opponent.name || "невідомий гравець"}\nПоказую колоду з останнього запису історії. Якщо скриншот був не з останнього бою, це може бути інший суперник.`,
+    `Знайшов можливий збіг у твоїй історії!\\nСуперник: ${opponent.name || "невідомий гравець"}\\nЦе не гарантує, що запис відповідає поточному бою.`,
     token,
     { inline_keyboard: [[{ text: "🃏 Показати колоду", callback_data: `deck:${battleTime}:${opponentIndex}` }]] }
   );
@@ -168,13 +192,13 @@ async function processMessage(message, token) {
   const chatId = message.chat.id;
   const text = String(message.text || "").trim();
   if (text === "/start" || text === "/help") {
-    await sendMessage(chatId, "Вітаю! Надішли фото екрана результату завершеного бою. Я спробую зіставити нік з історією твого профілю. Якщо знайду можливий збіг, з'явиться кнопка «Показати колоду».", token);
+    await sendMessage(chatId, "Вітаю! Надішли скриншот бою. Я розпізнаю текст і перевірю можливий збіг з історією твого профілю. Якщо знайду можливий збіг, з'явиться кнопка «Показати колоду».", token);
   } else if (Array.isArray(message.photo) && message.photo.length) {
     await scanScreenshot(chatId, message.photo[message.photo.length - 1].file_id, token);
   } else if (message.document && String(message.document.mime_type || "").startsWith("image/")) {
     await scanScreenshot(chatId, message.document.file_id, token);
   } else {
-    await sendMessage(chatId, "Надішли скриншот завершеного бою або введи /help.", token);
+    await sendMessage(chatId, "Надішли скриншот бою або введи /help.", token);
   }
 }
 
