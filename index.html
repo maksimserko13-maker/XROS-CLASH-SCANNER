@@ -9,51 +9,65 @@
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#18345d 0,transparent 55%),var(--bg);color:#f4f7fc;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
 main{width:min(100%,520px);margin:auto;padding:calc(env(safe-area-inset-top) + 22px) 18px calc(env(safe-area-inset-bottom) + 30px)}
 header{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px}.brand{font-weight:900;letter-spacing:3px;font-size:21px}.brand span{color:var(--blue)}.pill{font-size:10px;letter-spacing:1.5px;border:1px solid #28518b;color:#83b5ff;border-radius:20px;padding:7px 10px}
-h1{font-size:30px;line-height:1.05;margin:0 0 8px;letter-spacing:-1px}h1 em{font-style:normal;color:#66a6ff}.sub{color:var(--muted);line-height:1.5;margin:0 0 24px}
+h1{font-size:30px;line-height:1.05;margin:0 0 8px;letter-spacing:-1px}h1 em{font-style:normal;color:#66a6ff}.sub{color:var(--muted);line-height:1.5;margin:0 0 18px}
 .panel{background:linear-gradient(145deg,#141e2e,#0e1420);border:1px solid var(--line);border-radius:20px;padding:17px;margin:14px 0;box-shadow:0 14px 40px #0005}
-.drop{border:1px dashed #45658f;border-radius:15px;min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px;background:#0a1322}
+.drop{border:1px dashed #45658f;border-radius:15px;min-height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px;background:#0a1322}
 .drop strong{font-size:15px;margin:12px 0 5px}.drop small{color:var(--muted)}.camera{font-size:35px;color:#75adff}
 button,.filebtn{border:0;border-radius:12px;padding:14px 16px;font-weight:750;font-size:14px;cursor:pointer;background:var(--blue);color:white;display:inline-flex;justify-content:center;align-items:center;gap:8px}
-.filebtn{margin-top:15px}.secondary{background:#1b2a40;color:#dbe9ff;border:1px solid #304968}
+button:disabled{opacity:.55;cursor:wait}.filebtn{margin-top:15px}.secondary{background:#1b2a40;color:#dbe9ff;border:1px solid #304968}
 input{width:100%;margin-top:9px;padding:14px;border:1px solid #31445f;background:#090f19;border-radius:11px;color:white;font-size:16px;outline:none}
 label{font-size:12px;color:#aab8cb;font-weight:700;letter-spacing:.5px}
-.preview{display:none;width:100%;max-height:330px;object-fit:contain;border-radius:12px;margin-top:14px;background:#070a10}
+.preview{display:none;width:100%;max-height:300px;object-fit:contain;border-radius:12px;margin-top:14px;background:#070a10}
 .actions{display:flex;gap:9px;margin-top:13px}.actions button{flex:1}
 .status{display:flex;gap:10px;align-items:flex-start;color:#bdcbe0;font-size:13px;line-height:1.45}.dot{width:8px;height:8px;border-radius:50%;background:#f0b64b;margin-top:5px;flex:none}
 .sectiontitle{font-size:12px;letter-spacing:1.5px;color:#8da2bf;font-weight:800;margin-bottom:12px}
-.deck{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.slot{aspect-ratio:3/4;border:1px solid #2b3d56;border-radius:10px;background:linear-gradient(145deg,#1b2c45,#101827);display:flex;align-items:center;justify-content:center;color:#7286a4;font-size:12px}
-footer{text-align:center;color:#63738b;font-size:11px;margin-top:25px;letter-spacing:1px}
-.hidden{display:none!important}
+.profile{display:none;margin-top:14px;padding:13px;border:1px solid #2b4568;border-radius:13px;background:#0b1524}.profile strong{font-size:18px}.muted{color:var(--muted);font-size:12px;margin-top:5px}
+.battles{display:grid;gap:9px;margin-top:13px}.battle{width:100%;text-align:left;background:#101d2e;border:1px solid #2a3e59;padding:12px;border-radius:12px;display:block}.battle.active{border-color:#69aaff;background:#142945}.battle strong{display:block}.battle small{display:block;color:#9eb0c8;margin-top:5px;font-weight:500}
+.deck{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.card{min-width:0;background:#101b2b;border:1px solid #2b3d56;border-radius:10px;overflow:hidden;text-align:center}.card img{width:100%;aspect-ratio:3/4;object-fit:contain;background:linear-gradient(145deg,#1b2c45,#101827)}.card span{display:block;font-size:10px;line-height:1.2;padding:5px 3px;color:#d8e5f7;min-height:31px}
+.empty{border:1px dashed #344862;border-radius:12px;padding:16px;color:#879ab5;font-size:12px;text-align:center}
+footer{text-align:center;color:#63738b;font-size:11px;margin-top:25px;letter-spacing:1px}.hidden{display:none!important}
 </style></head>
 <body><main>
 <header><div class="brand">XROS<span>.</span></div><div class="pill">iOS SCANNER • BETA</div></header>
-<h1>CLASH <em>SCANNER</em></h1><p class="sub">Завантаж скриншот матчу — підготуй дані суперника для пошуку його профілю та колоди.</p>
+<h1>CLASH <em>SCANNER</em></h1><p class="sub">Завантаж скриншот матчу та перевіряй профіль і бойовий журнал через Clash Royale API.</p>
 <section class="panel">
- <div class="sectiontitle">01 / SCREENSHOT</div>
+ <div class="sectiontitle">01 / MATCH SCREENSHOT</div>
  <div class="drop" id="drop"><div class="camera">⌗</div><strong>Додай скриншот матчу</strong><small>Вибери з Фото або зроби новий скриншот</small><label class="filebtn">ВИБРАТИ ЗОБРАЖЕННЯ<input id="file" type="file" accept="image/*" hidden></label></div>
  <img id="preview" class="preview" alt="Попередній перегляд скриншота">
- <div class="actions hidden" id="imageActions"><button class="secondary" id="change">Інший скриншот</button><button id="analyze">ПРОАНАЛІЗУВАТИ</button></div>
+ <div class="actions hidden" id="imageActions"><button class="secondary" id="change">Інший скриншот</button><button id="analyze" class="secondary">СКРИНШОТ ДОДАНО</button></div>
+ <p class="muted">Автоматичне OCR-розпізнавання імені зі скриншота — наступний етап розробки.</p>
 </section>
 <section class="panel">
- <div class="sectiontitle">02 / PLAYER IDENTIFICATION</div>
- <label for="tag">ТЕГ ГРАВЦЯ (якщо відомий)</label><input id="tag" placeholder="Наприклад #ABC123" autocapitalize="characters">
- <p class="sub" style="font-size:12px;margin:10px 0 0">Тег — найнадійніший спосіб знайти правильний профіль. Розпізнавання імені зі скриншота буде наступним етапом.</p>
+ <div class="sectiontitle">02 / PLAYER LOOKUP</div>
+ <label for="tag">ТВІЙ ТЕГ ГРАВЦЯ</label><input id="tag" value="#VUU2PJQQ9" placeholder="#ABC123" autocapitalize="characters">
+ <button id="lookup" style="width:100%;margin-top:12px">ЗНАЙТИ ПРОФІЛЬ І БОЇ</button>
+ <div class="profile" id="profile"></div>
+ <div id="battles" class="battles"></div>
 </section>
 <section class="panel">
- <div class="sectiontitle">03 / SCAN STATUS</div>
- <div class="status"><span class="dot"></span><span id="status">Очікує скриншот. Підключення до ігрового API ще не налаштоване.</span></div>
+ <div class="sectiontitle">03 / SELECTED BATTLE DECK</div>
+ <div id="deckMessage" class="empty">Знайди профіль і вибери бій зі списку, щоб переглянути підтверджені карти суперника.</div>
+ <div id="deck" class="deck"></div>
 </section>
 <section class="panel">
- <div class="sectiontitle">04 / OPPONENT DECK</div>
- <div class="deck"><div class="slot">01</div><div class="slot">02</div><div class="slot">03</div><div class="slot">04</div><div class="slot">05</div><div class="slot">06</div><div class="slot">07</div><div class="slot">08</div></div>
- <p class="sub" style="font-size:12px;margin:12px 0 0">Тут відображатимуться підтверджені карти суперника. Зараз дані не підміняються демонстраційною колодою.</p>
+ <div class="sectiontitle">04 / SCAN STATUS</div>
+ <div class="status"><span class="dot" id="statusDot"></span><span id="status">API-маршрут підключений. Введи тег гравця та натисни кнопку пошуку.</span></div>
 </section>
 <footer>XROS GAMES STUDIO · THE PLAYER INTELLIGENCE TOOL</footer>
 </main>
 <script>
-const file=document.getElementById('file'),preview=document.getElementById('preview'),actions=document.getElementById('imageActions'),status=document.getElementById('status');let selected=null;
-function loadImage(f){if(!f||!f.type.startsWith('image/'))return;selected=f;preview.src=URL.createObjectURL(f);preview.style.display='block';document.getElementById('drop').classList.add('hidden');actions.classList.remove('hidden');status.textContent='Скриншот завантажено. Натисни «Проаналізувати», щоб перейти до наступного етапу.'}
+const file=document.getElementById('file'),preview=document.getElementById('preview'),actions=document.getElementById('imageActions');
+const statusEl=document.getElementById('status'),statusDot=document.getElementById('statusDot');
+const lookup=document.getElementById('lookup'),tagInput=document.getElementById('tag');
+let selectedImage=null,lastBattles=[];
+function setStatus(message,kind='wait'){statusEl.textContent=message;statusDot.style.background=kind==='ok'?'#43d69a':kind==='error'?'#ff6464':'#f0b64b'}
+function loadImage(f){if(!f||!f.type.startsWith('image/'))return;selectedImage=f;preview.src=URL.createObjectURL(f);preview.style.display='block';document.getElementById('drop').classList.add('hidden');actions.classList.remove('hidden');setStatus('Скриншот завантажено. OCR-розпізнавання ще не реалізоване.','ok')}
 file.addEventListener('change',e=>loadImage(e.target.files[0]));document.getElementById('change').onclick=()=>file.click();
-document.getElementById('analyze').onclick=()=>{if(!selected)return;status.textContent='Зображення готове до обробки. Автоматичне розпізнавання гравця та запит до API будуть підключені в наступній версії. Наразі колода не визначена.'};
+document.getElementById('analyze').onclick=()=>setStatus('Скриншот збережений у цій сесії. Автоматичне визначення суперника буде додано окремо.');
+function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function showDeck(player){const deck=document.getElementById('deck'),msg=document.getElementById('deckMessage');deck.innerHTML='';const cards=player.cards||[];if(!cards.length){msg.textContent='У записі цього бою API не повернув карти суперника.';return}msg.textContent='Карти суперника: '+(player.name||'Гравець')+' · '+(player.tag||'');cards.slice(0,8).forEach(card=>{const el=document.createElement('div');el.className='card';const img=document.createElement('img');img.alt=card.name||'Карта';img.loading='lazy';img.src=card.iconUrls?.medium||card.iconUrls?.evolutionMedium||'';const name=document.createElement('span');name.textContent=card.name||'Карта';el.append(img,name);deck.append(el)})}
+function renderBattles(battles){const root=document.getElementById('battles');root.innerHTML='';lastBattles=battles||[];if(!lastBattles.length){root.innerHTML='<div class="empty">Бойовий журнал не повернув доступних матчів. Можливо, API не має цих даних.</div>';return}
+lastBattles.forEach((battle,index)=>{const opponent=(battle.opponent||[])[0]||{};const own=(battle.team||[])[0]||{};const btn=document.createElement('button');btn.className='battle';const date=battle.battleTime?battle.battleTime.replace('T',' ').replace('.000Z',' UTC'):'Час не вказано';btn.innerHTML='<strong>'+escapeHtml(opponent.name||'Суперник')+' <small style="display:inline">vs</small> '+escapeHtml(own.name||'Ти')+'</strong><small>'+escapeHtml(date)+' · '+escapeHtml(opponent.crowns??'?')+' : '+escapeHtml(own.crowns??'?')+' · '+(opponent.cards?.length||0)+' карт у записі</small>';btn.onclick=()=>{root.querySelectorAll('.battle').forEach(x=>x.classList.remove('active'));btn.classList.add('active');showDeck(opponent)};root.append(btn)})}
+lookup.addEventListener('click',async()=>{const tag=tagInput.value.trim();if(!tag){setStatus('Введи тег гравця.','error');return}lookup.disabled=true;lookup.textContent='ЗАВАНТАЖЕННЯ…';document.getElementById('profile').style.display='none';document.getElementById('battles').innerHTML='';document.getElementById('deck').innerHTML='';document.getElementById('deckMessage').textContent='Очікуємо дані…';setStatus('Звертаємося до Clash Royale API…');try{const response=await fetch('/api/player?tag='+encodeURIComponent(tag));const data=await response.json();if(!response.ok)throw new Error(data.error||'Помилка API');const p=data.player;const profile=document.getElementById('profile');profile.style.display='block';profile.innerHTML='<strong>'+escapeHtml(p.name)+'</strong><div class="muted">'+escapeHtml(p.tag)+' · '+escapeHtml(p.trophies)+' трофеїв</div><div class="muted">'+escapeHtml(p.arena||'Арена не вказана')+(p.clan?' · Клан: '+escapeHtml(p.clan):'')+'</div>';renderBattles(data.battles);setStatus('Профіль отримано. Вибери бій, щоб побачити карти суперника.','ok')}catch(error){document.getElementById('deckMessage').textContent='Не вдалося завантажити дані.';setStatus(error.message,'error')}finally{lookup.disabled=false;lookup.textContent='ЗНАЙТИ ПРОФІЛЬ І БОЇ'}});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('/sw.js').catch(()=>{});
 </script></body></html>
