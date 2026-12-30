@@ -136,7 +136,6 @@ async function scanScreenshot(chatId, fileId, token) {
 
 async function processCallback(query, token) {
   const chatId = query.message?.chat?.id;
-  await telegram("answerCallbackQuery", token, { callback_query_id: query.id, text: "Запит прийнято" });
   if (!chatId) return;
 
   await sendMessage(chatId, "Кнопку отримано. Завантажую дані колоди…", token);
@@ -182,7 +181,7 @@ async function processMessage(message, token) {
   }
 }
 
-export default function handler(req, res) {
+export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
@@ -205,9 +204,21 @@ export default function handler(req, res) {
   }
 
   if (update.callback_query) {
-    waitUntil(processCallback(update.callback_query, token).catch(async () => {
+    try {
+      await telegram("answerCallbackQuery", token, {
+        callback_query_id: update.callback_query.id,
+        text: "Запит прийнято"
+      });
+    } catch (error) {
+      console.error("XROS answerCallbackQuery error:", error);
+    }
+
+    waitUntil(processCallback(update.callback_query, token).catch(async error => {
+      console.error("XROS callback processing error:", error);
       const chatId = update.callback_query.message?.chat?.id;
-      if (chatId) await sendMessage(chatId, "Не вдалося сформувати зображення колоди. Спробуй натиснути кнопку ще раз.", token).catch(() => {});
+      if (chatId) {
+        await sendMessage(chatId, `Помилка кнопки: ${String(error?.message || "невідома помилка").slice(0, 140)}`, token).catch(() => {});
+      }
     }));
     return res.status(200).json({ ok: true });
   }
