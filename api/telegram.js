@@ -37,10 +37,10 @@ async function getPhotoBytes(fileId, token) {
 
 async function getWorker() {
   if (!workerPromise) {
-    const workerPath = new URL("../node_modules/tesseract.js/src/worker-script/node/index.js", import.meta.url);
     const creation = createWorker("eng", 1, {
-      workerPath,
+      workerPath: "./node_modules/tesseract.js/src/worker-script/node/index.js",
       langPath: "https://tessdata.projectnaptha.com/4.0.0",
+      cacheMethod: "none",
       logger: message => console.log("Tesseract:", message),
       errorHandler: error => console.error("Tesseract worker error:", error)
     }).then(async worker => {
