@@ -90,17 +90,17 @@ async function scanScreenshot(chatId, fileId, token) {
     const cards = (matchedOpponent.cards || []).map(card => card.name).filter(Boolean);
     const date = match.battleTime || "час невідомий";
     const resultText = cards.length
-      ? cards.map((name, index) => `${index + 1}. ${name}`).join("\\n")
+      ? cards.map((name, index) => `${index + 1}. ${name}`).join("\n")
       : "API не повернув список карт для цього бою.";
     await sendMessage(
       chatId,
-      `Знайшов можливий збіг у твоїй історії боїв.\\nСуперник: ${matchedOpponent.name}\\nЧас бою: ${date}\\n\\nКарти з історії API:\\n${resultText}\\n\\nЗбіг за ніком — попередній, а не гарантована ідентифікація.`,
+      `Знайшов можливий збіг у твоїй історії боїв.\nСуперник: ${matchedOpponent.name}\nЧас бою: ${date}\n\nКарти з історії API:\n${resultText}\n\nЗбіг за ніком — попередній, а не гарантована ідентифікація.`,
       token
     );
   } else {
     await sendMessage(
       chatId,
-      `OCR завершено, але суперника не вдалося надійно зіставити з останніми боями.\\n\\nРозпізнаний текст:\\n${recognized.slice(0, 900)}\\n\\nНадішли скриншот екрана результату вже завершеного бою: історія API оновлюється після матчу.`,
+      `OCR завершено, але суперника не вдалося надійно зіставити з останніми боями.\n\nРозпізнаний текст:\n${recognized.slice(0, 900)}\n\nНадішли скриншот екрана результату вже завершеного бою: історія API оновлюється після матчу.`,
       token
     );
   }
