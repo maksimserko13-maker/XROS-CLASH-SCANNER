@@ -181,7 +181,7 @@ ${recognized.slice(0, 700)}
 async function processCallback(query, token) {
   await telegram("answerCallbackQuery", token, { callback_query_id: query.id, text: "Завантажую колоду…" });
   const data = String(query.data || "");
-  const match = data.match(/^deck:([0-9TZ]+):(\d+)$/);
+  const match = data.match(/^deck:([0-9TZ.]+):(\d+)$/);
   if (!match) return;
   const battleTime = match[1];
   const opponentIndex = Number(match[2]);
