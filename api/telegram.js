@@ -141,7 +141,7 @@ async function processCallback(query, token) {
   await sendMessage(chatId, "Кнопку отримано. Завантажую дані колоди…", token);
 
   const data = String(query.data || "");
-  const match = data.match(/^deck:([0-9TZ.]+):(\\d+)$/);
+  const match = data.match(/^deck:([0-9TZ.]+):(\d+)$/);
   if (!match) {
     await sendMessage(chatId, "Не вдалося прочитати запит кнопки. Надішли скриншот ще раз.", token);
     return;
