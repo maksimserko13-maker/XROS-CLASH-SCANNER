@@ -57,16 +57,40 @@ async function recognizeScreenshot(imageBytes) {
   return (result.ParsedResults || []).map(item => item.ParsedText || "").join("\\n").trim();
 }
 
-async function getBattleLog(token) {
+async function getPlayerBattleLog(playerTag) {
   const key = process.env.CLASH_ROYALE_API_KEY;
   if (!key) throw new Error("Clash Royale API key missing");
-  const tag = "%23" + encodeURIComponent(PLAYER_TAG);
+  const cleanTag = String(playerTag || "").replace(/^#/, "");
+  const tag = "%23" + encodeURIComponent(cleanTag);
   const response = await fetch(`${ROYALE_API}/players/${tag}/battlelog`, {
     headers: { Authorization: `Bearer ${key}`, Accept: "application/json" },
     signal: AbortSignal.timeout(10000)
   });
   if (!response.ok) throw new Error("Battle log API failed");
   return response.json();
+}
+
+async function getBattleLog() {
+  return getPlayerBattleLog(PLAYER_TAG);
+}
+
+function findMostFrequentDeck(playerTag, battles) {
+  const wantedTag = normalize(String(playerTag || "").replace(/^#/, ""));
+  const counts = new Map();
+  for (const battle of battles || []) {
+    const players = [...(battle.team || []), ...(battle.opponent || [])];
+    const player = players.find(item =>
+      normalize(String(item.tag || "").replace(/^#/, "")) === wantedTag
+    );
+    const cards = (player?.cards || []).slice(0, 8);
+    if (cards.length !== 8) continue;
+    const signature = cards.map(card => String(card.id || card.name || "")).sort().join("|");
+    if (!signature) continue;
+    const existing = counts.get(signature);
+    if (existing) existing.count += 1;
+    else counts.set(signature, { count: 1, cards });
+  }
+  return [...counts.values()].sort((a, b) => b.count - a.count)[0] || null;
 }
 
 async function findOpponent(recognized, battles) {
@@ -108,7 +132,7 @@ async function findOpponent(recognized, battles) {
   return unique.size === 1 ? unique.values().next().value : null;
 }
 
-async function sendDeckImage(chatId, opponent, token) {
+async function sendDeckImage(chatId, opponent, token, captionText) {
   const cards = (opponent.cards || []).slice(0, 8);
   if (!cards.length) {
     await sendMessage(chatId, "У цій битві API не повернув список карт.", token);
@@ -150,7 +174,7 @@ async function sendDeckImage(chatId, opponent, token) {
 
   const form = new FormData();
   form.append("chat_id", String(chatId));
-  form.append("caption", `Колода суперника: ${opponent.name || "невідомий гравець"}`);
+  form.append("caption", captionText || `Колода суперника: ${opponent.name || "невідомий гравець"}`);
   form.append("photo", new Blob([png], { type: "image/png" }), "opponent-deck.png");
   const response = await fetch(`${API}/bot${token}/sendPhoto`, { method: "POST", body: form, signal: AbortSignal.timeout(15000) });
   const result = await response.json().catch(() => ({}));
@@ -205,7 +229,31 @@ async function processCallback(query, token) {
       return;
     }
 
-    await sendDeckImage(chatId, opponent, token);
+    let frequent = null;
+    if (opponent.tag) {
+      try {
+        const opponentBattles = await getPlayerBattleLog(opponent.tag);
+        frequent = findMostFrequentDeck(opponent.tag, opponentBattles);
+      } catch (historyError) {
+        console.error("XROS opponent history error:", historyError);
+      }
+    }
+
+    if (frequent) {
+      await sendDeckImage(
+        chatId,
+        { ...opponent, cards: frequent.cards },
+        token,
+        `Найчастіша колода гравця ${opponent.name || "суперника"}: ${frequent.count} доступних боїв. Це оцінка за історією, не підтвердження поточної колоди.`
+      );
+    } else {
+      await sendDeckImage(
+        chatId,
+        opponent,
+        token,
+        `Колода з одного знайденого запису для ${opponent.name || "суперника"}. Не вдалося визначити найчастішу колоду за історією.`
+      );
+    }
   } catch (error) {
     console.error("XROS deck callback error:", error);
     const reason = String(error?.message || "невідома помилка").slice(0, 140);
