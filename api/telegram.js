@@ -201,24 +201,27 @@ export default async function handler(req, res) {
   }
 
   if (update.callback_query) {
-    try {
-      await telegram("answerCallbackQuery", token, {
-        callback_query_id: update.callback_query.id
-      });
-    } catch (error) {
-      console.error("XROS answerCallbackQuery error:", error);
-    }
+    const callback = update.callback_query;
+    waitUntil((async () => {
+      try {
+        await telegram("answerCallbackQuery", token, {
+          callback_query_id: callback.id
+        });
+      } catch (error) {
+        console.error("XROS answerCallbackQuery error:", error);
+      }
 
-    const callbackChatId = update.callback_query.message?.chat?.id;
-    if (callbackChatId) {
-      await sendMessage(callbackChatId, "Натискання отримано. Завантажую колоду…", token).catch(error => {
-        console.error("XROS callback acknowledgement message error:", error);
-      });
-    }
+      const chatId = callback.message?.chat?.id;
+      if (chatId) {
+        await sendMessage(chatId, "Натискання отримано. Завантажую колоду…", token).catch(error => {
+          console.error("XROS callback acknowledgement message error:", error);
+        });
+      }
 
-    waitUntil(processCallback(update.callback_query, token).catch(async error => {
+      await processCallback(callback, token);
+    })().catch(async error => {
       console.error("XROS callback processing error:", error);
-      const chatId = update.callback_query.message?.chat?.id;
+      const chatId = callback.message?.chat?.id;
       if (chatId) {
         await sendMessage(chatId, `Помилка кнопки: ${String(error?.message || "невідома помилка").slice(0, 140)}`, token).catch(() => {});
       }
