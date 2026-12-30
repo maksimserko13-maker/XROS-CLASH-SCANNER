@@ -135,20 +135,37 @@ async function scanScreenshot(chatId, fileId, token) {
 }
 
 async function processCallback(query, token) {
-  await telegram("answerCallbackQuery", token, { callback_query_id: query.id, text: "Завантажую колоду…" });
+  const chatId = query.message?.chat?.id;
+  await telegram("answerCallbackQuery", token, { callback_query_id: query.id, text: "Запит прийнято" });
+  if (!chatId) return;
+
+  await sendMessage(chatId, "Кнопку отримано. Завантажую дані колоди…", token);
+
   const data = String(query.data || "");
-  const match = data.match(/^deck:([0-9TZ.]+):(\d+)$/);
-  if (!match) return;
-  const battleTime = match[1];
-  const opponentIndex = Number(match[2]);
-  const battles = await getBattleLog(token);
-  const battle = (battles || []).find(item => String(item.battleTime || "") === battleTime);
-  const opponent = battle?.opponent?.[opponentIndex];
-  if (!opponent) {
-    await sendMessage(query.message.chat.id, "Не вдалося знайти цей бій в актуальній історії. Надішли скриншот ще раз.", token);
+  const match = data.match(/^deck:([0-9TZ.]+):(\\d+)$/);
+  if (!match) {
+    await sendMessage(chatId, "Не вдалося прочитати запит кнопки. Надішли скриншот ще раз.", token);
     return;
   }
-  await sendDeckImage(query.message.chat.id, opponent, token);
+
+  try {
+    const battleTime = match[1];
+    const opponentIndex = Number(match[2]);
+    const battles = await getBattleLog(token);
+    const battle = (battles || []).find(item => String(item.battleTime || "") === battleTime);
+    const opponent = battle?.opponent?.[opponentIndex];
+
+    if (!opponent) {
+      await sendMessage(chatId, "Цей запис уже недоступний в історії боїв. Надішли скриншот ще раз.", token);
+      return;
+    }
+
+    await sendDeckImage(chatId, opponent, token);
+  } catch (error) {
+    console.error("XROS deck callback error:", error);
+    const reason = String(error?.message || "невідома помилка").slice(0, 140);
+    await sendMessage(chatId, `Не вдалося показати колоду: ${reason}. Спробуй ще раз.`, token);
+  }
 }
 
 async function processMessage(message, token) {
