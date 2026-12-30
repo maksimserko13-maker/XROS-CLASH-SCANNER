@@ -37,17 +37,25 @@ async function getPhotoBytes(fileId, token) {
 
 async function getWorker() {
   if (!workerPromise) {
+    const workerPath = new URL("../node_modules/tesseract.js/src/worker-script/node/index.js", import.meta.url);
     const creation = createWorker("eng", 1, {
+      workerPath,
+      langPath: "https://tessdata.projectnaptha.com/4.0.0",
       logger: message => console.log("Tesseract:", message),
       errorHandler: error => console.error("Tesseract worker error:", error)
     }).then(async worker => {
       await worker.setParameters({ tessedit_pageseg_mode: "6" });
       return worker;
     });
+    let timeoutId;
     const timeout = new Promise((_, reject) => {
-      setTimeout(() => reject(new Error("OCR worker не запустився за 25 секунд. Можлива проблема завантаження OCR-модуля.")), 25000);
+      timeoutId = setTimeout(() => reject(new Error("OCR worker не запустився за 40 секунд. Перевіряється завантаження локального worker-файлу та мовної моделі.")), 40000);
     });
-    workerPromise = Promise.race([creation, timeout]).catch(error => {
+    workerPromise = Promise.race([creation, timeout]).then(worker => {
+      clearTimeout(timeoutId);
+      return worker;
+    }).catch(error => {
+      clearTimeout(timeoutId);
       workerPromise = null;
       throw error;
     });
