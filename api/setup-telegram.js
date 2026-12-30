@@ -19,16 +19,38 @@ export default async function handler(req, res) {
   }
 
   const webhookUrl = "https://xros-clash-scanner.vercel.app/api/telegram";
-  const response = await fetch(`https://api.telegram.org/bot${token}/setWebhook`, {
+  const setResponse = await fetch(`https://api.telegram.org/bot${token}/setWebhook`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       url: webhookUrl,
       secret_token: secret,
-      allowed_updates: ["message", "callback_query"]
+      allowed_updates: ["message", "callback_query"],
+      drop_pending_updates: false
     })
   });
 
-  const data = await response.json().catch(() => ({}));
-  return res.status(response.ok ? 200 : 502).json(data);
+  const setResult = await setResponse.json().catch(() => ({}));
+  if (!setResponse.ok || !setResult.ok) {
+    return res.status(502).json({ step: "setWebhook", result: setResult });
+  }
+
+  const infoResponse = await fetch(`https://api.telegram.org/bot${token}/getWebhookInfo`);
+  const infoResult = await infoResponse.json().catch(() => ({}));
+  if (!infoResponse.ok || !infoResult.ok) {
+    return res.status(502).json({ step: "getWebhookInfo", result: infoResult });
+  }
+
+  const info = infoResult.result || {};
+  return res.status(200).json({
+    ok: true,
+    description: setResult.description || "Webhook configured",
+    webhook: {
+      url: info.url,
+      pending_update_count: info.pending_update_count,
+      allowed_updates: info.allowed_updates,
+      last_error_date: info.last_error_date,
+      last_error_message: info.last_error_message
+    }
+  });
 }
