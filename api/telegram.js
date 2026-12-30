@@ -138,16 +138,13 @@ async function processCallback(query, token) {
   const chatId = query.message?.chat?.id;
   if (!chatId) return;
 
-  await sendMessage(chatId, "Кнопку отримано. Завантажую дані колоди…", token);
-
   const data = String(query.data || "");
   const match = data.match(/^deck:([0-9TZ.]+):(\d+)$/);
-  if (!match) {
-    await sendMessage(chatId, "Не вдалося прочитати запит кнопки. Надішли скриншот ще раз.", token);
-    return;
-  }
-
   try {
+    if (!match) {
+      await sendMessage(chatId, "Не вдалося прочитати запит кнопки. Надішли скриншот ще раз.", token);
+      return;
+    }
     const battleTime = match[1];
     const opponentIndex = Number(match[2]);
     const battles = await getBattleLog(token);
@@ -206,11 +203,17 @@ export default async function handler(req, res) {
   if (update.callback_query) {
     try {
       await telegram("answerCallbackQuery", token, {
-        callback_query_id: update.callback_query.id,
-        text: "Запит прийнято"
+        callback_query_id: update.callback_query.id
       });
     } catch (error) {
       console.error("XROS answerCallbackQuery error:", error);
+    }
+
+    const callbackChatId = update.callback_query.message?.chat?.id;
+    if (callbackChatId) {
+      await sendMessage(callbackChatId, "Натискання отримано. Завантажую колоду…", token).catch(error => {
+        console.error("XROS callback acknowledgement message error:", error);
+      });
     }
 
     waitUntil(processCallback(update.callback_query, token).catch(async error => {
